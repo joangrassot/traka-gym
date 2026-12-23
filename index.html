@@ -139,7 +139,7 @@ ul.avoid li::marker{color:var(--red)}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .dock .in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:12px;font-weight:600;font-size:.72rem;color:var(--muted);min-height:48px;justify-content:center}
 .tab svg{width:22px;height:22px}
 .tab.on{color:var(--fg)}
@@ -188,6 +188,26 @@ ul.avoid li::marker{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
 .pop{animation:pop .45s ease-out}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.rcard b{font-family:var(--display);font-size:1.45rem;text-transform:uppercase;line-height:1}
+.rcard .meta{font-family:var(--mono);font-size:.74rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.rcard .when{font-size:.88rem;color:var(--muted)}
+.rcard .go{align-self:flex-start}
+.slist{display:flex;flex-direction:column}
+.slist .li{min-height:40px;padding:8px 0}
+.slist .li .n{font-family:var(--mono);font-size:.8rem;color:var(--muted);flex:none;text-align:right}
+.exhead.st h1{font-size:1.9rem}
+.demo .tbig{position:absolute;left:10px;bottom:16px;display:flex;flex-direction:column;align-items:flex-start;background:rgba(0,0,0,.78);color:#fff;padding:6px 14px 8px;border-radius:14px;line-height:1}
+.demo .tbig b{font-family:var(--body);font-weight:300;font-size:2.6rem;font-variant-numeric:tabular-nums}
+.demo .tbig small{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:#bbb;margin-bottom:4px}
+.demo .tbig.prep b{color:#bbb}
+.demo .pbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.5)}
+.demo .pbar i{display:block;height:100%;background:var(--red);transition:width .25s linear}
+.side{align-self:flex-start;font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;background:var(--red);color:var(--red-ink);padding:5px 12px;border-radius:99px}
+.ctrl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.ctrl .btn{padding:12px 8px}
+.ctrl svg{width:20px;height:20px}
+.btn svg{width:20px;height:20px;flex:none}
 </style>
 
 <div class="app" id="app"></div>
@@ -509,8 +529,56 @@ const BADGES = [
   {ico:"B", name:"10 salidas", test:s=>s.rides.length>=10},
   {ico:"T", name:"10 toneladas", test:s=>s.tonnage>=10000},
   {ico:"25", name:"25 sesiones", test:s=>s.gym.length>=25},
-  {ico:"8", name:"8 semanas seguidas", test:s=>s.bestStreak>=8}
+  {ico:"8", name:"8 semanas seguidas", test:s=>s.bestStreak>=8},
+  {ico:"E", name:"Primeros estiramientos", test:s=>s.stretches>=1},
+  {ico:"E10", name:"10 rutinas de estirar", test:s=>s.stretches>=10},
+  {ico:"E25", name:"25 rutinas de estirar", test:s=>s.stretches>=25}
 ];
+
+/* ====== ESTIRAMIENTOS ====== */
+// single:true = sin lados; si no, se hace con cada pierna o lado
+const STR = {
+ flexor:{name:"Flexor de cadera de rodillas", img:"Kneeling_Hip_Flexor", how:["Rodilla de atrás apoyada en la esterilla, pie de delante plano y rodilla a 90°.","Aprieta el glúteo de la pierna de atrás y lleva la cadera adelante, sin arquear la lumbar.","Lo notas en la parte delantera de la cadera de atrás."], why:"Horas sentado en la bici acortan el flexor de la cadera, y eso tira de la zona lumbar."},
+ quad:{name:"Cuádriceps tumbado de lado", img:"On_Your_Side_Quad_Stretch", how:["Túmbate de lado, con la pierna de abajo doblada delante para estabilizarte.","Coge el tobillo de la pierna de arriba y lleva el talón hacia el glúteo.","Empuja la cadera adelante y mantén las rodillas juntas."], why:"Es el músculo que más trabaja pedaleando: soltarlo cuida la rodilla."},
+ glute:{name:"Glúteo en figura 4", img:"Ankle_On_The_Knee", how:["Boca arriba, rodillas dobladas. Apoya el tobillo de una pierna sobre la rodilla de la otra.","Coge el muslo de la pierna de abajo y acércalo al pecho hasta notar el glúteo.","Si notas tirar detrás del muslo, acerca menos la pierna."], why:"Glúteo y piriforme se cargan mucho en las subidas; tensos, molestan en la cadera y la lumbar."},
+ calf:{name:"Gemelo contra la pared", img:"Calf_Stretch_Hands_Against_Wall", how:["Manos en la pared, una pierna adelantada y la de atrás estirada.","Talón de atrás pegado al suelo; inclina el cuerpo hacia la pared.","Cuerpo en línea del talón a la cabeza."], why:"El gemelo transmite la fuerza al pedal; tenso, carga el tendón de Aquiles."},
+ child:{name:"Postura del niño", img:"Childs_Pose", single:true, how:["De rodillas, siéntate sobre los talones y lleva los brazos adelante por el suelo.","Apoya la frente y deja caer el peso. Respira lento, llevando el aire a la espalda."], why:"Descarga toda la espalda después de horas inclinado sobre el manillar."},
+ elbows:{name:"Codos atrás", img:"Elbows_Back", single:true, how:["De pie, manos en la zona lumbar con los dedos hacia abajo.","Lleva los codos hacia atrás intentando juntarlos, con el pecho alto."], why:"Abre el pecho y los hombros, que se cierran en la postura de la bici."},
+ neck:{name:"Cuello lateral", img:"Side_Neck_Stretch", how:["Hombros relajados. Inclina la cabeza hacia un hombro.","Ayúdate con la mano, sin tirar fuerte, y deja el otro hombro abajo."], why:"Mirar al frente con la cabeza levantada carga el cuello en las salidas largas."},
+ catcow:{name:"Gato-vaca", img:"Cat_Stretch", single:true, how:["A cuatro patas: manos bajo los hombros y rodillas bajo la cadera.","Redondea la espalda metiendo el ombligo y deja caer la cabeza.","Después arquea suave mirando al frente. Alterna despacio, siguiendo la respiración."], why:"Moviliza toda la columna, vértebra a vértebra."},
+ twist:{name:"Torsión lumbar tumbado", img:"Knee_Across_The_Body", how:["Boca arriba con una pierna estirada. Dobla la otra y crúzala por encima del cuerpo.","Sujeta la rodilla hacia el suelo con la mano contraria y gira la cabeza al otro lado.","Los hombros, apoyados en el suelo."], why:"Suelta la zona lumbar y el lateral de la cadera."},
+ knees:{name:"Rodillas al pecho", img:"Hug_Knees_To_Chest", single:true, how:["Boca arriba, abraza las dos rodillas por debajo, no por encima.","Acércalas al pecho despacio y relaja los hombros."], why:"Descomprime la zona lumbar."},
+ tilt:{name:"Basculación de pelvis a puente", img:"Pelvic_Tilt_Into_Bridge", single:true, how:["Boca arriba, rodillas dobladas y talones bajo las rodillas.","Primero sube solo el coxis metiendo el abdomen; luego sube la espalda vértebra a vértebra hasta el puente.","Baja igual de despacio y repite todo el rato."], why:"Despierta glúteo y abdomen y moviliza la lumbar."},
+ butterfly:{name:"Aductores en mariposa", img:"Groin_and_Back_Stretch", single:true, how:["Sentado, plantas de los pies juntas y rodillas abiertas.","Manos detrás de la cabeza: baja el tronco llevando los codos hacia el interior de los muslos.","Vuelve arriba con la espalda recta. Repite suave."], why:"Aductores y cadera más libres: la rodilla va más alineada sobre el pedal."},
+ midtwist:{name:"Giro de tronco de pie", img:"Middle_Back_Stretch", how:["De pie, pies al ancho de hombros y manos en la cintura.","Gira el tronco hacia un lado hasta notar la espalda media, sin mover la cadera."], why:"La espalda media se queda rígida en la bici; girarla mejora la postura y la respiración."},
+ upback:{name:"Espalda alta", img:"Upper_Back_Stretch", single:true, how:["Entrelaza los dedos con las palmas hacia fuera.","Estira los brazos al frente y redondea los hombros, separando los omóplatos."], why:"Suelta la zona entre los omóplatos, que se carga sujetando el manillar."},
+ rquad:{name:"Rodillo · cuádriceps", img:"Quadriceps-SMR", how:["Boca abajo, apoyado en los antebrazos, con el rodillo bajo un muslo.","Rueda despacio de encima de la rodilla hasta la cadera.","Donde notes un punto cargado, para 10-20 s y respira."], why:"Afloja el cuádriceps después de un día de piernas o una salida larga."},
+ rit:{name:"Rodillo · lateral del muslo", img:"Iliotibial_Tract-SMR", how:["De lado, con el rodillo bajo el lateral del muslo y la otra pierna cruzada delante, con el pie apoyado.","Rueda de la cadera a encima de la rodilla, con poco peso al principio.","Molesta un poco: ve suave, no tiene que doler mucho."], why:"Cuando la cintilla del lateral del muslo se carga, suele doler el lateral de la rodilla."},
+ rcalf:{name:"Rodillo · gemelo", img:"Calves-SMR", how:["Sentado, con el rodillo bajo la pantorrilla y las manos detrás.","Levanta la cadera y rueda de debajo de la rodilla al tobillo.","Para más presión, cruza la otra pierna encima."], why:"Suelta el gemelo y el sóleo, que trabajan en cada pedalada."},
+ rglute:{name:"Rodillo · glúteo", img:"Piriformis-SMR", how:["Siéntate sobre el rodillo y cruza un tobillo encima de la rodilla contraria.","Inclínate hacia el lado de la pierna cruzada y rueda despacio por el glúteo."], why:"Llega al piriforme, que se carga mucho subiendo."},
+ rback:{name:"Rodillo · espalda alta", img:"Rhomboids-SMR", single:true, how:["Boca arriba, con el rodillo bajo la parte alta de la espalda y los brazos cruzados sobre el pecho.","Sube la cadera y rueda despacio entre los omóplatos. No bajes a la zona lumbar."], why:"Descarga la espalda alta y los hombros de la postura de la bici."},
+ rlat:{name:"Rodillo · dorsal", img:"Latissimus_Dorsi-SMR", how:["De lado, con el rodillo justo debajo de la axila y el brazo estirado por encima.","Rueda unos centímetros arriba y abajo por el lateral de la espalda."], why:"Suelta el dorsal, que tira del hombro hacia delante."},
+ hipcircle:{name:"Círculos de cadera de pie", img:"Standing_Hip_Circles", how:["De pie, agarrado a un rack o una pared. Sube una rodilla a la altura de la cadera.","Dibuja círculos grandes con la rodilla hacia fuera, despacio. A mitad de tiempo, cambia el sentido."], why:"Abre la cadera antes de cargar: la sentadilla y la prensa bajan más cómodas."},
+ hipflexdyn:{name:"Zancada con balanceo de cadera", img:"Standing_Hip_Flexors", how:["En posición de zancada, rodilla de atrás cerca del suelo.","Lleva la cadera adelante 2 s hasta notar el flexor de la pierna de atrás y vuelve. Sin parar, todo el tiempo."], why:"Despierta el flexor de la cadera, que llega acortado de estar sentado."},
+ ankle:{name:"Círculos de tobillo", img:"Ankle_Circles", how:["Agarrado a algo, levanta un pie un par de dedos del suelo.","Dibuja círculos grandes con la punta del pie, en un sentido y luego en el otro."], why:"Un tobillo que se mueve bien deja bajar en la sentadilla sin que se levante el talón."},
+ groiner:{name:"Pies a las manos", img:"Groiners", single:true, how:["Empieza en posición de flexión, con los brazos estirados.","Lleva los pies al lado de las manos con dos pasos (o un salto suave) y vuelve atrás.","Ritmo tranquilo; la espalda, recta."], why:"Moviliza cadera y aductores a la vez y sube un poco las pulsaciones."},
+ sitsquat:{name:"Sentadilla sin peso", img:"Sit_Squats", single:true, how:["Pies al ancho de hombros y brazos al frente.","Baja despacio llevando la cadera atrás; en cada repetición, un poco más abajo.","Sube empujando con todo el pie. Unas 10-12 repeticiones."], why:"Ensaya el movimiento del día sin carga, con las rodillas ya calientes."},
+ legswing:{name:"Balanceo lateral de pierna", img:"Side_Leg_Raises", how:["De pie junto a un apoyo, sobre una pierna.","Balancea la otra pierna estirada hacia fuera y luego por delante del cuerpo, cada vez un poco más amplio."], why:"Prepara abductores y aductores para las máquinas del día."},
+ armcircle:{name:"Círculos de brazos", img:"Arm_Circles", single:true, how:["Brazos estirados en cruz.","Haz círculos pequeños que vayan creciendo, 15 hacia delante y 15 hacia atrás."], why:"Calienta los hombros antes de tirar y empujar."},
+ shcircle:{name:"Círculos de hombros", img:"Shoulder_Circles", single:true, how:["Brazos relajados a los lados.","Sube los hombros hacia las orejas, llévalos atrás y bájalos. Despacio, luego al revés."], why:"Suelta el trapecio, que llega cargado del manillar."},
+ elbowcirc:{name:"Círculos de codos", img:"Elbow_Circles", single:true, how:["Manos sobre los hombros, codos a la altura de los hombros.","Dibuja círculos grandes con los codos, hacia delante y luego hacia atrás."], why:"Moviliza los omóplatos para el jalón y el remo."},
+ chestdyn:{name:"Aperturas de pecho", img:"Dynamic_Chest_Stretch", single:true, how:["Brazos estirados al frente, manos juntas.","Ábrelos hacia atrás todo lo que puedas y vuelve, como una palmada exagerada. Cada vez un poco más rápido."], why:"Prepara el pecho para el press con mancuernas."},
+ backdyn:{name:"Brazos arriba", img:"Dynamic_Back_Stretch", single:true, how:["De pie, brazos estirados delante.","Súbelos por encima de la cabeza y bájalos, cada vez un poco más arriba."], why:"Activa el dorsal y los hombros para el jalón."}
+};
+const ROUT = [
+ {id:"bici", name:"Después de la bici", when:"Al llegar a casa, con el músculo aún caliente. También sirve después del gimnasio.", items:[["flexor",45],["quad",45],["glute",45],["calf",40],["child",60],["elbows",30],["neck",30]]},
+ {id:"casa", name:"Movilidad en casa", when:"Cualquier día, mejor los que no entrenas. En el suelo, con una esterilla.", items:[["catcow",60],["tilt",60],["twist",40],["knees",45],["butterfly",60],["flexor",40],["midtwist",30],["upback",30]]},
+ {id:"preA", pre:true, name:"Cadera, tobillo y sentadilla", when:"Movimientos suaves y continuos, sin quedarte quieto.", items:[["hipcircle",30],["hipflexdyn",30],["ankle",20],["groiner",40],["sitsquat",40],["tilt",40]]},
+ {id:"preB", pre:true, name:"Cadera y piernas laterales", when:"Movimientos suaves y continuos, sin quedarte quieto.", items:[["legswing",30],["hipcircle",30],["butterfly",40],["hipflexdyn",30],["sitsquat",40],["tilt",40]]},
+ {id:"preC", pre:true, name:"Hombros y espalda", when:"Movimientos suaves y continuos, sin quedarte quieto.", items:[["armcircle",30],["shcircle",30],["elbowcirc",30],["chestdyn",30],["backdyn",30],["catcow",40],["midtwist",30]]},
+ {id:"rodillo", name:"Rodillo en el gimnasio", when:"Al acabar la sesión de fuerza. Necesitas un rodillo de espuma (foam roller), suele estar en la zona funcional.", items:[["rquad",45],["rit",40],["rcalf",40],["rglute",45],["rback",60],["rlat",30]]}
+];
+const XP_STRETCH=20;
 
 /* ====== utilidades ====== */
 const $ = s => document.querySelector(s);
@@ -543,7 +611,8 @@ const ICON = {
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   bell:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>',
   swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7 4l-3 3 3 3M4 7h13M17 20l3-3-3-3M20 17H7"/></svg>',
-  timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>'
+  timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>',
+  stretch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M4 9l8 1.5L20 9M12 10.5V15l-4 6M12 15l4 6"/></svg>'
 };
 
 /* ====== estado ====== */
@@ -557,7 +626,7 @@ function stats(){
   const xp=S.sessions.reduce((a,s)=>a+(s.xp||0),0);
   const best={}, last={}; let prCount=0, tonnage=0;
   for(const s of gym){ prCount+=(s.prs||[]).length; for(const st of (s.sets||[])){ tonnage+=(st.kg||0)*(st.reps||0); if(st.kg!=null) best[st.ex]=Math.max(best[st.ex]||0, st.kg); } for(const id of new Set((s.sets||[]).map(x=>x.ex))){ last[id]={date:s.date, sets:s.sets.filter(x=>x.ex===id), target:(s.targets||{})[id]}; } }
-  const weeks={}; for(const s of S.sessions){ const k=weekKey(new Date(s.date)); weeks[k]=weeks[k]||{gym:0,ride:0}; weeks[k][s.type==="gym"?"gym":"ride"]++; }
+  const weeks={}; for(const s of S.sessions){ const k=weekKey(new Date(s.date)); weeks[k]=weeks[k]||{gym:0,ride:0,stretch:0}; weeks[k][s.type==="gym"?"gym":s.type==="stretch"?"stretch":"ride"]++; }
   const ok=k=>weeks[k]&&weeks[k].gym>=3&&weeks[k].ride>=1;
   const cur=weekKey(new Date());
   let streak=0; { const d=new Date(cur); if(!ok(cur)) d.setDate(d.getDate()-7); while(ok(iso(d))){streak++; d.setDate(d.getDate()-7);} }
@@ -565,7 +634,7 @@ function stats(){
   const weeksDone=Object.keys(weeks).filter(ok).length;
   let li=0; LEVELS.forEach((l,i)=>{ if(xp>=l[0]) li=i; });
   const next=LEVELS[li+1];
-  return {gym,rides,xp,best,last,prCount,tonnage,weeks,thisWeek:weeks[cur]||{gym:0,ride:0},streak,bestStreak,weeksDone,level:li,levelName:LEVELS[li][1],levelFrom:LEVELS[li][0],levelTo:next?next[0]:null,nextName:next?next[1]:null};
+  return {stretches:S.sessions.filter(s=>s.type==="stretch").length,gym,rides,xp,best,last,prCount,tonnage,weeks,thisWeek:weeks[cur]||{gym:0,ride:0,stretch:0},streak,bestStreak,weeksDone,level:li,levelName:LEVELS[li][1],levelFrom:LEVELS[li][0],levelTo:next?next[0]:null,nextName:next?next[1]:null};
 }
 function nextDay(st){ const g=st.gym; if(!g.length) return "A"; const i=ORDER.indexOf(g[g.length-1].day); return ORDER[(i+1)%3]; }
 function suggestKg(id, st){
@@ -703,6 +772,7 @@ function header(st){
     <span class="chip ${st.thisWeek.gym>=2?'on':''}">Gimnasio 2</span>
     <span class="chip ${st.thisWeek.gym>=3?'on':''}">Gimnasio 3</span>
     <span class="chip ${st.thisWeek.ride>=1?'ok':''}">Bici</span>
+    <span class="chip ${st.thisWeek.stretch>=1?'ok':''}">Estirar ${st.thisWeek.stretch||0}</span>
     <span class="chip">Racha ${st.streak} sem.</span>
     <span class="chip">${Math.max(0,Math.ceil((TRAKA-new Date())/864e5))} días a The Traka</span>
   </div>`;
@@ -748,7 +818,7 @@ function viewWorkout(){
     <div class="dots">${its.map((x,i)=>{ const isDone = i===0? w.warmDone : x.sets.every(s=>s.ok); return `<button type="button" data-go="${i}" class="${i===w.cur?'cur':isDone?'done':''}" aria-label="${i===0?'Calentamiento':esc(EX[x.id].name)}"></button>`; }).join("")}</div>
   </div>`;
   h+=`<div class="exhead"><div class="tags">${roleTag(e?e.role:"warm")}<span class="eyebrow">${w.cur===0?'Antes de empezar':`${w.cur} de ${w.ex.length}`}</span></div><h1>${esc(def.name)}</h1>
-    ${e?`<span class="rx">${e.sets.length} series × ${e.target} ${e.unit==="s"?"segundos":"repeticiones"}${def.perSide?" por lado":""}</span>`:'<span class="rx">10 minutos</span>'}</div>`;
+    ${e?`<span class="rx">${e.sets.length} series × ${e.target} ${e.unit==="s"?"segundos":"repeticiones"}${def.perSide?" por lado":""}</span>`:'<span class="rx">5 min de cardio + 5 min de movilidad</span>'}</div>`;
   if(e){
     const alts=(ALT[e.slot]||[]).concat(e.id!==e.slot?[e.slot]:[]).filter((x,i,a)=>x!==e.id&&a.indexOf(x)===i);
     if(alts.length){
@@ -765,9 +835,10 @@ function viewWorkout(){
       <div class="step"><button type="button" data-adj="${si}|reps|-1" aria-label="Menos">−</button><span class="v"><b>${s.reps??0}</b><small>${e.unit==="s"?"seg":"reps"}</small></span><button type="button" data-adj="${si}|reps|1" aria-label="Más">+</button></div>
       <button class="check" data-tick="${si}" type="button" aria-label="Serie ${si+1} hecha">${ICON.check}</button></div>`).join("")}</div>`;
   }
-  h+=`<p class="machine"><b>Busca:</b> <span class="muted">${esc(def.machine)}</span></p>`;
+  if(!e) h+=warmHtml(w.day);
+  else h+=`<p class="machine"><b>Busca:</b> <span class="muted">${esc(def.machine)}</span></p>`;
   const open=!!S.acc.tech;
-  h+=`<div class="acc ${open?'open':''}"><button type="button" data-acc="tech" aria-expanded="${open}">Cómo se hace, paso a paso<span>+</span></button>${open?`<div class="body">${techHtml(def)}</div>`:''}</div>`;
+  if(e) h+=`<div class="acc ${open?'open':''}"><button type="button" data-acc="tech" aria-expanded="${open}">Cómo se hace, paso a paso<span>+</span></button>${open?`<div class="body">${techHtml(def)}</div>`:''}</div>`;
   h+=`<button class="linkish" id="discard" type="button">${S.discardArm?'Toca otra vez para borrar el entreno':'Descartar entreno sin guardar'}</button>`;
   return h;
 }
@@ -815,7 +886,7 @@ function viewProgress(){
   return `${header(st)}
   <div class="card"><h3>Insignias</h3><div class="badges">${BADGES.map(b=>{const got=b.test(st);return `<div class="badge ${got?'got':''}"><span class="ico">${b.ico}</span>${esc(b.name)}</div>`}).join("")}</div></div>
   <div class="card"><h3>Tus mejores pesos</h3>${prs.length?`<div class="prs">${prs.map(([id,kg])=>`<span>${esc(EX[id].name)}</span><b>${kg} kg</b>`).join("")}</div>`:'<p class="muted">Aparecerán al terminar tu primer entreno.</p>'}</div>
-  <div class="card"><h3>Historial</h3>${hist.length?`<div class="list">${hist.map(s=>`<div class="li"><span class="d">${fmtD(s.date)}</span><span class="grow">${s.type==="gym"?`${DAYNAME[s.day]||'Gimnasio'} · ${s.sets.length} series · ${fmtT(s.durSec||0)}`:'Salida en bici'}${(s.prs||[]).length?' · <span style="color:var(--red)">PR</span>':''}</span><span class="x">+${s.xp}</span><button class="btn sm ${S.delArm===s.id?'red':''}" data-del="${s.id}" type="button" aria-label="Borrar sesión">${S.delArm===s.id?'¿Borrar?':'✕'}</button></div>`).join("")}</div>`:'<p class="muted">Todavía no hay sesiones. Empieza desde Hoy.</p>'}</div>
+  <div class="card"><h3>Historial</h3>${hist.length?`<div class="list">${hist.map(s=>`<div class="li"><span class="d">${fmtD(s.date)}</span><span class="grow">${s.type==="gym"?`${DAYNAME[s.day]||'Gimnasio'} · ${s.sets.length} series · ${fmtT(s.durSec||0)}`:s.type==="stretch"?`Estiramientos · ${esc((ROUT.find(r=>r.id===s.routine)||{name:''}).name)}`:'Salida en bici'}${(s.prs||[]).length?' · <span style="color:var(--red)">PR</span>':''}</span><span class="x">+${s.xp}</span><button class="btn sm ${S.delArm===s.id?'red':''}" data-del="${s.id}" type="button" aria-label="Borrar sesión">${S.delArm===s.id?'¿Borrar?':'✕'}</button></div>`).join("")}</div>`:'<p class="muted">Todavía no hay sesiones. Empieza desde Hoy.</p>'}</div>
   ${backupCard()}`;
 }
 function viewProgram(){
@@ -826,7 +897,7 @@ function viewProgram(){
     <div class="card tech">${techHtml(def)}</div>
     ${alts.length?`<div class="card"><h3>Alternativas</h3><div class="list">${alts.map(id=>`<button class="li" type="button" data-detail="${id}"><span class="grow"><b>${esc(EX[id].name)}</b></span><span class="chev">›</span></button>`).join("")}</div></div>`:''}`; }
   const now=phaseFor(); const sel=PHASES.find(p=>p.id===(S.progPhase||now.id));
-  return `<div><span class="eyebrow">Fuerza para ciclistas · 2 días por semana</span><h1>Programa</h1></div>
+  return `<div><span class="eyebrow">Fuerza para ciclistas · 3 días por semana</span><h1>Programa</h1></div>
   <p class="muted">Basado en los estudios de Rønnestad con ciclistas: fuerza pesada de piernas 2 veces por semana mejora la economía de pedaleo y la potencia en umbral, y 1 vez por semana basta para mantenerla. Los ejercicios cambian por fases hasta The Traka.</p>
   <div class="seg">${PHASES.map(p=>`<button type="button" data-phase="${p.id}" class="${p.id===sel.id?'on':''}">${esc(p.name.split(" ")[0])}</button>`).join("")}</div>
   <div class="card phase"><span class="eyebrow">${fmtD(sel.from)} – ${fmtD(sel.to)}${sel.id===now.id?' · ahora':''}</span><h2>${esc(sel.name)}</h2><p class="muted">${esc(sel.tip)}</p>
@@ -842,10 +913,58 @@ function viewProgram(){
   <p class="muted" style="font-size:.78rem">Fotos de los ejercicios: Free Exercise DB (dominio público).</p>`;
 }
 
+/* ====== estirar: rutina guiada ====== */
+function stSteps(r){ const out=[]; r.items.forEach(([id,secs])=>{ if(STR[id].single) out.push({id,secs,side:null}); else { out.push({id,secs,side:"Lado izquierdo"}); out.push({id,secs,side:"Lado derecho"}); } }); return out; }
+function stTotal(r){ return stSteps(r).reduce((a,s)=>a+s.secs+5,0); }
+function chime(n){ try{ unlockAudio(); for(let k=0;k<n;k++){ const off=k*.22; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type="sine"; o.frequency.value=880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(.0001,audioCtx.currentTime+off); g.gain.exponentialRampToValueAtTime(.25,audioCtx.currentTime+off+.015); g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+off+.16); o.start(audioCtx.currentTime+off); o.stop(audioCtx.currentTime+off+.18); } }catch(e){} }
+function stStart(rid){ unlockAudio(); const r=ROUT.find(x=>x.id===rid); if(!r) return; S.st={rid, pre:!!r.pre, steps:stSteps(r), i:0, phase:"prep", total:8, until:Date.now()+8000, left:null, paused:false, started:Date.now(), done:0}; if(r.pre) S.tab="estirar"; requestWake(); render(); window.scrollTo(0,0); }
+function stGo(i){ const st=S.st; if(!st) return; if(i<0) i=0; if(i>=st.steps.length){ stFinish(true); return; } st.i=i; st.phase="prep"; st.total=5; st.until=Date.now()+5000; st.paused=false; st.left=null; render(); window.scrollTo(0,0); }
+function stTick(){ const st=S.st; if(!st||st.paused) return; const left=(st.until-Date.now())/1000;
+  const el=$("#stT"), bar=$("#stBar");
+  if(el) el.textContent=fmtT(Math.max(0,left));
+  if(bar) bar.style.width=(100*Math.max(0,Math.min(1,1-left/st.total))).toFixed(1)+"%";
+  if(left>0) return;
+  if(st.phase==="prep"){ st.phase="hold"; st.total=st.steps[st.i].secs; st.until=Date.now()+st.total*1000; chime(1); render(); }
+  else { st.done=Math.max(st.done,st.i+1); chime(2); if(st.i+1>=st.steps.length) stFinish(true); else stGo(st.i+1); } }
+function stToggle(){ const st=S.st; if(!st) return; if(st.paused){ st.until=Date.now()+st.left*1000; st.paused=false; } else { st.left=Math.max(0,(st.until-Date.now())/1000); st.paused=true; } render(); }
+function stFinish(complete){ const st=S.st; if(!st) return; const r=ROUT.find(x=>x.id===st.rid);
+  const enough = complete || st.done >= Math.ceil(st.steps.length/2);
+  if(st.pre){ S.st=null; S.tab="hoy"; if(S.workout && enough){ S.workout.preDone=true; S.workout.warmDone=true; toast("Movilidad hecha. ¡Al primer ejercicio!"); goTo(1); return; } render(); window.scrollTo(0,0); return; }
+  releaseWake(); S.st=null;
+  if(enough){ const before=stats(); saveSession({id:"s"+Date.now(), type:"stretch", routine:r.id, date:new Date().toISOString(), durSec:Math.round((Date.now()-st.started)/1000), xp:XP_STRETCH}); const after=stats(); toast(`${r.name} hecha · +${XP_STRETCH} XP`); const nb=BADGES.filter(b=>!b.test(before)&&b.test(after)); if(nb.length) setTimeout(()=>toast(`Insignia nueva: ${nb[0].name}`),2000); }
+  else toast("No se guarda: has hecho menos de la mitad");
+  render(); window.scrollTo(0,0); }
+const stDemo = (id,t,pct,lab,prep) => { const d=STR[id]; return `<div class="demo photo" role="img" aria-label="${esc(d.name)}"><img class="f0" src="${d.img}_0.jpg" alt=""><img class="f1" src="${d.img}_1.jpg" alt=""><span class="tbig ${prep?'prep':''}"><small id="stL">${lab}</small><b id="stT">${t}</b></span><span class="pbar"><i id="stBar" style="width:${pct}%"></i></span></div>`; };
+function warmHtml(day){ const r=ROUT.find(x=>x.id==="pre"+day); if(!r) return ''; const done=S.workout&&S.workout.preDone;
+  return `<div class="card"><span class="eyebrow">1 · Cardio suave · 5 min</span><p>Bici estática o elíptica, a ritmo de poder hablar. Sube la temperatura del músculo.</p></div>
+  <div class="rcard"><span class="meta">2 · Movilidad del ${DAYNAME[day]} · ${Math.round(stTotal(r)/60)} min</span><b>${esc(r.name)}</b><span class="when">${esc(r.when)}</span>
+    <div class="slist">${r.items.map(([id,secs])=>`<div class="li"><span class="grow">${esc(STR[id].name)}</span><span class="n">${secs} s${STR[id].single?'':' × 2'}</span></div>`).join("")}</div>
+    ${done?'<p class="muted">Hecha ✓</p>':`<button class="btn red go" data-routine="${r.id}" type="button">${ICON.play} Hacerla guiada</button>`}</div>
+  <p class="note">Antes de la fuerza, movimiento suave y dinámico. Los estiramientos largos y quietos, mejor al acabar: los tienes en la pestaña Estirar.</p>`; }
+function viewStretch(){
+  const st=S.st;
+  if(!st){ const s=stats();
+    return `<div><span class="eyebrow">Flexibilidad · aparte del entreno</span><h1>Estirar</h1></div>
+    <p class="muted">Rutinas guiadas: la app cuenta el tiempo de cada estiramiento, pita al cambiar de lado y pasa sola al siguiente. Esta semana llevas ${s.thisWeek.stretch||0}; lo ideal son 3 o 4.</p>
+    ${ROUT.filter(r=>!r.pre).map(r=>`<div class="rcard"><span class="meta">${Math.round(stTotal(r)/60)} min · ${r.items.length} ejercicios</span><b>${esc(r.name)}</b><span class="when">${esc(r.when)}</span>
+      <div class="slist">${r.items.map(([id,secs])=>`<div class="li"><span class="grow">${esc(STR[id].name)}</span><span class="n">${secs} s${STR[id].single?'':' × 2'}</span></div>`).join("")}</div>
+      <button class="btn red go" data-routine="${r.id}" type="button">${ICON.play} Empezar</button></div>`).join("")}
+    <p class="note">Estira suave: tensión, nunca dolor, y respira lento. No hay estiramientos de isquios mientras te recuperas de la lesión; si alguno te tira detrás del muslo, sáltalo con «Siguiente».</p>`; }
+  const step=st.steps[st.i], d=STR[step.id], r=ROUT.find(x=>x.id===st.rid), prep=st.phase==="prep";
+  const left= st.paused? st.left : Math.max(0,(st.until-Date.now())/1000);
+  return `<div class="wtop"><div class="wrow"><div class="grow"><span class="eyebrow">${esc(r.name)} · ${st.i+1} de ${st.steps.length}</span></div><button class="btn sm" id="stEnd" type="button">Terminar</button></div>
+    <div class="dots">${st.steps.map((x,i)=>`<button type="button" data-stgo="${i}" class="${i===st.i?'cur':i<st.done?'done':''}" aria-label="Paso ${i+1}"></button>`).join("")}</div></div>
+  <div class="exhead st"><span class="eyebrow">${prep?'Prepárate':'Aguanta'}</span><h1>${esc(d.name)}</h1></div>
+  ${step.side?`<span class="side">${step.side}</span>`:''}
+  ${stDemo(step.id, fmtT(left), (100*Math.max(0,Math.min(1,1-left/st.total))).toFixed(1), st.paused?'En pausa':prep?'Empieza en':'Quedan', prep)}
+  <div class="card tech"><div><h4>Cómo se hace</h4><ol>${d.how.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div><div><h4>Para qué te sirve en la bici</h4><p class="why">${esc(d.why)}</p></div></div>`;
+}
+
 /* ====== render ====== */
 function render(){
   let html;
   if(S.workout && S.tab==="hoy") html=viewWorkout();
+  else if(S.tab==="estirar") html=viewStretch();
   else if(S.tab==="historial") html=viewProgress();
   else if(S.tab==="programa") html=viewProgram();
   else html=viewHome();
@@ -861,10 +980,12 @@ function renderDock(){
     if(w.cur===0) label="Calentamiento hecho →";
     else { const e=curEx(); const i=nextSetIdx(e); if(i>=0) label=`Serie ${i+1} hecha ✓`; else if(w.cur<w.ex.length){ label="Siguiente ejercicio →"; cls="done"; } else { label="Terminar y guardar"; cls="done"; } }
     h+=`<button class="btn block primary ${cls}" id="primary" type="button">${label}</button>`;
+  } else if(S.st && S.tab==="estirar"){
+    h+=`<div class="ctrl"><button class="btn" id="stPrev" type="button">Anterior</button><button class="btn red" id="stToggle" type="button">${S.st.paused?ICON.play+' Seguir':ICON.pause+' Pausa'}</button><button class="btn" id="stNext" type="button">Siguiente</button></div>`;
   } else if(S.summary && S.tab==="hoy"){
     h+=`<button class="btn block primary red" id="closeSum" type="button">Seguir</button>`;
   }
-  h+=`<nav class="tabs">${[["hoy",inW?"Entreno":"Hoy",ICON.home],["historial","Progreso",ICON.chart],["programa","Programa",ICON.list]].map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" data-tab="${k}" type="button">${ic}${l}</button>`).join("")}</nav>`;
+  h+=`<nav class="tabs">${[["hoy",inW?"Entreno":"Hoy",ICON.home],["estirar","Estirar",ICON.stretch],["historial","Progreso",ICON.chart],["programa","Programa",ICON.list]].map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" data-tab="${k}" type="button">${ic}${l}</button>`).join("")}</nav>`;
   $("#dockIn").innerHTML=h;
   requestAnimationFrame(()=>{ const d=$("#dock"); if(d) $("#app").style.paddingBottom=(d.offsetHeight+24)+"px"; });
 }
@@ -896,6 +1017,7 @@ function tickRest(){
   if(left<=-1.5) endRest();
 }
 setInterval(()=>{ if(S.workout){ const c=$("#clock"); if(c) c.textContent=fmtT(wElapsed()); tickRest(); } },250);
+setInterval(stTick,250);
 
 /* ====== eventos ====== */
 document.addEventListener("click",ev=>{
@@ -912,7 +1034,13 @@ document.addEventListener("click",ev=>{
   if(b.dataset.del){ deleteSession(b.dataset.del); return; }
   if(b.dataset.phase){ S.progPhase=b.dataset.phase; render(); return; }
   if(b.dataset.detail){ S.detail=b.dataset.detail; render(); window.scrollTo(0,0); return; }
+  if(b.dataset.routine){ stStart(b.dataset.routine); return; }
+  if(b.dataset.stgo){ stGo(+b.dataset.stgo); return; }
   switch(b.id){
+    case "stEnd": stFinish(false); break;
+    case "stToggle": stToggle(); break;
+    case "stPrev": stGo(S.st.i-1); break;
+    case "stNext": stGo(S.st.i+1); break;
     case "ride": logRide(); break;
     case "exportData": exportData(); break;
     case "importToggle": S.importOpen=!S.importOpen; render(); break;
@@ -931,7 +1059,7 @@ document.addEventListener("click",ev=>{
 let tx=null, ty=null;
 document.addEventListener("touchstart",ev=>{ if(!S.workout||S.tab!=="hoy"||!$("#timer").hidden) return; const t=ev.touches[0]; tx=t.clientX; ty=t.clientY; },{passive:true});
 document.addEventListener("touchend",ev=>{ if(tx==null) return; const t=ev.changedTouches[0]; const dx=t.clientX-tx, dy=t.clientY-ty; tx=null; if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5 && !ev.target.closest(".step,.check,.swaps")){ goTo(S.workout.cur+(dx<0?1:-1)); } },{passive:true});
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&S.workout){ requestWake(); render(); } });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&(S.workout||S.st)){ requestWake(); render(); } });
 
 initStore();
 </script>
